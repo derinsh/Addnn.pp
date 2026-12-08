@@ -8,6 +8,8 @@
 #include "layer.h"
 #include "feature.h"
 
+using std::cout, std::endl;
+
 int main(int argc, char *argv[]) {
 
   std::string filename;
@@ -40,17 +42,37 @@ int main(int argc, char *argv[]) {
   std::cout << infeats[0].feature.size() << std::endl;
 
   Tensor input (infeats[0].feature);
-  Layer hidden (10, 19, 0);
+  Layer hidden_layer (10, 32, 1);
+  Tensor h1 (32);
+  Relu relu_layer (32);
+  Tensor h2 (32);
+  Layer linear (32, 19, 1);
+  Tensor logits (19);
+  Softmax soft (19);
   Tensor output (19);
+  Loss loss_layer (19);
+  Tensor loss (1);
+  
 
-std::cout << output.data[0] << " " << output.data.size()
+  std::cout << output.data[0] << " " << output.data.size()
     << std::endl;
 
 
-  hidden.forward(input.data, output.data);
+  hidden_layer.forward(input.data, h1.data);
+  relu_layer.forward(h1.data, h2.data);
+  linear.forward(h2.data, logits.data);
+  soft.forward(logits.data, output.data);
   //output.data = hidden.out_vector;
 
-  std::cout << output.data[1] << " " << output.data.size()
+  for (float &h : h2.data) {
+    cout << h << endl;
+  }
+
+  for (float &logit : logits.data) {
+    std::cout << logit << std::endl;
+  }
+
+  std::cout << output.data[1] << " " << logits.data[0]
     << std::endl;
 
   return 0;
