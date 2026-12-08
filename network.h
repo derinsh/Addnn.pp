@@ -6,8 +6,8 @@ class Network;
 class Tensor {
 public:
   Tensor (int dim);
-  Tensor (std::vector<float> &data);
   std::vector<float> data;
+  Tensor (std::vector<float> &data) : data(data) {}
 };
 
 class Edge {

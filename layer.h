@@ -10,7 +10,7 @@ public:
 
 int in_dim;
 int out_dim;
-int bias;
+std::vector<float> bias;
 
 std::vector<float> out_vector;
 
@@ -23,17 +23,22 @@ std::vector<std::vector<float>> weights;
 
 void init_w(int in, int out);
   
-void forward(const std::vector<float> &in_vec, std::vector<float> &out_vector);
+void forward(const std::vector<float> &in, std::vector<float> &out);
 
 void matmul (const std::vector<float> &in, std::vector<float> &out);
+
+void backward(std::vector<float> &in_vec, std::vector<float> &out_vector);
+
+void optimize();
   
 };
 
 class Relu: public Layer {
+    int dim;
     public:
         Relu (int dim) : dim(dim) {}
         void forward(const std::vector<float> &in, std::vector<float> &out);
-        int dim;
+        void backward(std::vector<float> &in, std::vector<float> &out);
 };
 
 class Softmax: public Layer {
@@ -41,13 +46,18 @@ class Softmax: public Layer {
     public:
         Softmax (int dim) : dim(dim) {}
         void forward(const std::vector<float> &in, std::vector<float> &out);
+        void backward(std::vector<float> &in, std::vector<float> &out);
 };
 
 class Loss: public Layer {
-        int in_dim;
+  int in_dim;
+  int out_dim;
+  float seed = 0.0;
+        std::vector<float> real;
     public:
-        Loss (int in_dim) : in_dim(in_dim) {}
+  Loss (int in_dim, std::vector<float> real) : in_dim(in_dim), out_dim(1), real(real) {}
         void forward(const std::vector<float> &in, std::vector<float> &out);
+        void backward(std::vector<float> &in, const std::vector<float> &out);
 };
 
 
