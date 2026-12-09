@@ -133,7 +133,7 @@ void Relu::forward(const std::vector<float> &in, std::vector<float> &out) {
   assert((in.size() == dim) + (out.size() == dim) == 2);
   
   for (size_t i = 0; i < in.size(); i++) {
-    out[i] = in[i] > 0.0 ? in[1] : 0.0;
+    out[i] = in[i] > 0.0 ? in[i] : 0.0;
   }
 }
 void Relu::backward(std::vector<float> &in, std::vector<float> &out) {
