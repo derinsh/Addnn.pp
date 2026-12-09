@@ -4,25 +4,17 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
-#include <iostream>
 #include <random>
 #include <vector>
 
-#include "network.h"
-
-float relu (float in) {
-  return in < 0.0 ? 0.0 : in;
-}
-
-
-Layer::Layer (int in_dim, int out_dim, int bias) {
+Layer::Layer (int in_dim, int out_dim, float bias) {
 
     this->in_dim = in_dim;
     this->out_dim = out_dim;
     this->bias = std::vector<float> (out_dim, bias);
 
     init_w(in_dim, out_dim);
-  }
+}
 
 void Layer::init_w (int in, int out) {
 
@@ -31,7 +23,7 @@ void Layer::init_w (int in, int out) {
   std::random_device rnd;
   std::mt19937 gen(rnd());
 
-  std::normal_distribution<float> gaus (1.0, 0.1);
+  std::normal_distribution<float> gaus (0.0, 0.1);
   
   for (size_t i = 0; i < out; i++) {
 
@@ -58,8 +50,6 @@ void Layer::backward(std::vector<float> &in, std::vector<float> &out) {
   // 
   // gradient for layer's parameters : outer prod with cached input
 
-  std::cout << "lin start" << std::endl;
-
   std::vector<std::vector<float>> dldw(out_dim, std::vector<float>(in_dim));
 
   // this should be optimized, effc
@@ -74,6 +64,7 @@ void Layer::backward(std::vector<float> &in, std::vector<float> &out) {
   // bias diff
   // dL/db_i = dL/dy_i * 1 -> dL/db = out
   std::vector<float> &dldb = out;
+  optimize_bias(dldb);
 
   // dL/dx = WT * dL/dy
   // 
@@ -82,8 +73,7 @@ void Layer::backward(std::vector<float> &in, std::vector<float> &out) {
 
   // pre-transpose W or jump by stride? eff-c ugh
 
-  size_t stride = in_dim;
-  std::cout << "matmul" << std::endl;
+  //size_t stride = in_dim;
   
   for (size_t j = 0; j < out_dim; j++) {
 
@@ -93,7 +83,32 @@ void Layer::backward(std::vector<float> &in, std::vector<float> &out) {
     }
   } // jonas is happy :)
 
+  optimize_weights(dldw);
+
   in = dldx;
+}
+
+void Layer::optimize_weights(const std::vector<std::vector<float>> &dldw) {
+
+  assert(weights.size() == dldw.size());
+  assert(weights[0].size() == dldw[0].size());
+
+  for (size_t i = 0; i < out_dim; i++) {
+
+    for (size_t j = 0; j < in_dim; j++) {
+
+      weights[i][j] -= eta * dldw[i][j];
+    }
+  }
+}
+
+void Layer::optimize_bias(const std::vector<float> &dldb) {
+
+  assert(bias.size() == dldb.size());
+  
+  for (size_t i = 0; i < bias.size(); i++) {
+    bias[i] -= eta * dldb[i];
+  }
 }
 
 void Layer::matmul (const std::vector<float> &in, std::vector<float> &out) {
@@ -126,7 +141,7 @@ void Relu::backward(std::vector<float> &in, std::vector<float> &out) {
   assert(dim == in.size());
   assert(dim == out.size());
 
-  // optimize don't need
+  // optimize won't need
   std::vector<float> d(dim, 0.0);
 
   for (size_t i = 0; i < dim; i++) {
@@ -139,7 +154,6 @@ void Relu::backward(std::vector<float> &in, std::vector<float> &out) {
 
 void Softmax::forward (const std::vector<float> &in, std::vector<float> &out) {
 
-  std::cout << in.size() << out.size() << dim << std::endl;
   assert((in.size() == dim) + (out.size() == dim) == 2);
 
   float numer = 0.0;
@@ -171,14 +185,12 @@ void Loss::forward(const std::vector<float> &in, std::vector<float> &out) {
   assert(in.size() == in_dim);
   assert(out.size() == out_dim);
 
-  std::vector<float>::const_iterator max_p = std::max_element(in.begin(), in.end());
-
-  float m = *max_p;
+  //std::vector<float>::const_iterator max_p = std::max_element(in.begin(), in.end());
 
   // could check via max or find
 
   std::vector<float>::iterator true_label =
-    std::find(real.begin(), real.begin(), 1.0);
+    std::find(real.begin(), real.end(), 1.0);
 
   std::ptrdiff_t true_i = std::distance(real.begin(), true_label);
   //bool true_pred = std::distance(in.begin(), max_p) == std::distance(real.begin(), true_label);
@@ -191,6 +203,11 @@ void Loss::forward(const std::vector<float> &in, std::vector<float> &out) {
   }
 
   out[0] = -loss; 
+
+  bool correct = std::distance(in.begin(), std::max_element(in.begin(), in.end())) 
+            == std::distance(real.begin(), std::max_element(real.begin(), real.end()));
+
+  if (correct) hits++;
 }
 
 void Loss::backward(std::vector<float> &in, const std::vector<float> &out) {

@@ -3,10 +3,11 @@
 #include <vector>
 
 class Network;
+
 class Tensor {
 public:
-  Tensor (int dim);
   std::vector<float> data;
+  Tensor (int dim);
   Tensor (std::vector<float> &data) : data(data) {}
 };
 

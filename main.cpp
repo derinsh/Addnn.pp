@@ -41,45 +41,58 @@ int main(int argc, char *argv[]) {
       }
     }
   }
-  std::cout << infeats[0].feature.size() << std::endl;
+  // std::cout << infeats[0].feature.size() << std::endl;
+
+ 
+  std::vector<size_t> data_i (infeats.size());
+  std::iota(data_i.begin(), data_i.end(), 0);
 
   // Epoch
 
-  constexpr int n_epochs = 20;
+  constexpr int n_epochs = 200;
 
   cout << "features: " << infeats.size() << endl;
 
   std::random_device rnd;
   std::mt19937 gen(rnd());
 
-  //std::normal_distribution<float> gaus (1.0, 0.1);
-
   std::vector<float> total_loss (n_epochs);
+
+  constexpr int h_dim = 128;
+
+  // Learning layers
+  Layer hidden_layer (10, h_dim, 0.0);
+  Layer linear (h_dim, 19, 0.0);
+
+  // Tensors
+  Tensor input (infeats[0].feature.size());
+  Tensor h1 (h_dim);
+  Tensor h2 (h_dim);
+  Tensor logits (19);
+  Tensor output (19);
+  Tensor loss (1);
+
+  // Funcs
+  Relu relu_layer (h_dim);
+  Softmax soft (19);
+  // Loss loss_layer (19);
+
+  float hits = 0.0;
 
   for (int epoch = 0; epoch < n_epochs; epoch++) {
 
-    std::shuffle(infeats.begin(), infeats.end(), gen);
+    std::shuffle(data_i.begin(), data_i.end(), gen);
 
-    std::vector<float> losses (infeats.size());
+    float losses = 0.0;
+    hits = 0.0;
 
     for ( size_t i = 0; i < infeats.size(); i++ ) {
 
-      Tensor input (infeats[i].feature);
-      Layer hidden_layer (10, 32, 1);
-      Tensor h1 (32);
-      Relu relu_layer (32);
-      Tensor h2 (32);
-      Layer linear (32, 19, 1);
-      Tensor logits (19);
-      Softmax soft (19);
-      Tensor output (19);
-      Loss loss_layer (19, truefeats[i].feature);
-      Tensor loss (1);
+      input.data = infeats[data_i[i]].feature;
+      Loss loss_layer (19, truefeats[data_i[i]].feature);
   
-
       // std::cout << output.data[i] << " " << output.data.size()
       //   << std::endl;
-
 
       hidden_layer.forward(input.data, h1.data);
       relu_layer.forward(h1.data, h2.data);
@@ -87,7 +100,8 @@ int main(int argc, char *argv[]) {
       soft.forward(logits.data, output.data);
       loss_layer.forward(output.data, loss.data);
 
-      losses[i] = loss.data[0];
+      //losses[i] = loss.data[0];
+      losses += loss.data[0];
       //output.data = hidden.out_vector;
 
         // for (float &h : h2.data) {
@@ -98,24 +112,69 @@ int main(int argc, char *argv[]) {
         // std::cout << logit << std::endl;
         // }
 
-      std::cout << "I: " << i << " " << output.data[0] << " " << logits.data[0] << " " << loss.data[0]
-        << std::endl;
+      //std::cout << "I: " << i << " " << output.data[0] << " " << logits.data[0] << " " << loss.data[0]
+       // << std::endl;
 
       loss_layer.backward(output.data, loss.data);
-      cout << "loss done" << endl;
+      //cout << "loss done" << endl;
       soft.backward(logits.data, output.data);
-      cout << "soft done" << endl;
+      //cout << "soft done" << endl;
       linear.backward(h2.data, logits.data);
-      cout << "lin done" << endl;
+      //cout << "lin done" << endl;
       relu_layer.backward(h1.data, h2.data);
-      cout << "relu done" << endl;
+      //cout << "relu done" << endl;
       hidden_layer.backward(input.data, h1.data);
-      cout << "all done" << endl;
+      //cout << "all done" << endl;
 
-      cout << "Loss(1) = " << input.data[0] << endl; 
+      //cout << "Loss(1) = " << input.data[0] << endl;
+      hits += loss_layer.hits;
     }
 
-    total_loss[epoch] = std::accumulate(losses.begin(), losses.end(), 0.0);
+    //total_loss[epoch] = std::accumulate(losses.begin(), losses.end(), 0.0);
+    total_loss[epoch] = losses;
+    //cout << total_loss[epoch] << endl;
+    //cout << hits << endl;
+  }
+
+  cout << "Accuracy: " << hits << "%" << endl << endl;
+
+
+  while (true) {
+
+    cout << "Add two numbers" << endl;
+
+    std::string line = "";
+
+    while (std::getline(std::cin, line)) {
+
+      std::istringstream is (line);
+
+      int x, y;
+      IntFeature *prompt = nullptr;
+
+      while (is >> x >> y) {
+        
+        prompt = new IntFeature (x, y);
+      }
+
+      if (prompt == nullptr) {
+        cout << "Error" << endl;
+        return 1;
+      }
+      
+      IntFeature predicted (0);
+
+      Tensor input (prompt->feature);
+      hidden_layer.forward(input.data, h1.data);
+      relu_layer.forward(h1.data, h2.data);
+      linear.forward(h2.data, logits.data);
+      soft.forward(logits.data, predicted.feature);
+
+      cout << "predicted: ";
+
+      cout << predicted.decode() << endl;
+
+    }
   }
 
   return 0;

@@ -29,11 +29,6 @@ Tensor::Tensor (int dim) {
     data = std::vector<float> (dim, 0.0);
   }
 
-// Tensor::Tensor (std::vector<float> &data) {
-//   this->data = data;
-// }
-
-
 Edge::Edge (Tensor* from, Tensor* to) {
   from_tensor = from;
   to_tensor = to;
