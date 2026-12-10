@@ -43,13 +43,15 @@ int main(int argc, char *argv[]) {
   }
   // std::cout << infeats[0].feature.size() << std::endl;
 
+  //infeats.erase(infeats.begin() + 3, infeats.begin() + 10);
+  //truefeats.erase(truefeats.begin() + 3, truefeats.begin() + 10);
  
   std::vector<size_t> data_i (infeats.size());
   std::iota(data_i.begin(), data_i.end(), 0);
 
   // Epoch
 
-  constexpr int n_epochs = 200;
+  constexpr int n_epochs = 50;
 
   cout << "features: " << infeats.size() << endl;
 
@@ -58,14 +60,17 @@ int main(int argc, char *argv[]) {
 
   std::vector<float> total_loss (n_epochs);
 
-  constexpr int h_dim = 128;
+  constexpr int h_dim = 16;
+  
+  int in_dim = infeats[0].feature.size();
+  int out_dim = truefeats[0].feature.size();
 
   // Learning layers
-  Layer hidden_layer (10, h_dim, 0.0);
+  Layer hidden_layer (in_dim, h_dim, 0.0);
   Layer linear (h_dim, 19, 0.0);
 
   // Tensors
-  Tensor input (infeats[0].feature.size());
+  Tensor input (in_dim);
   Tensor h1 (h_dim);
   Tensor h2 (h_dim);
   Tensor logits (19);
